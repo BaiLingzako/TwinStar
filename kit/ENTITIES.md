@@ -32,6 +32,6 @@ public EntityType<?> create(ResourceKey<EntityType<?>> key, EntitySpec spec) {
 ## 原生插件
 
 - `w.spawn_entity_by_key(key, pos, None, yaw, pitch).await` 按完整键生成。由服务器分配 UUID。自行传入 UUID 时确保唯一。返回空值时停止后续操作。
-- `entity.get_type_key()` 提供完整键。扩展类型需要用完整键区分。同一 UUID 可在未来重新载入。不要跨卸载保留旧资源句柄。`as_living()` 与 `as_mob()` 等转换以实际类型为准，具体签名参见 [WIT](pumpkin-plugin-api/wit/plugin.wit)。
+- `entity.get_type_key()` 提供完整键。扩展类型需要用完整键区分。同一 UUID 可在未来重新载入。不要跨卸载保留旧资源句柄。`as_living()` 与 `as_mob()` 等转换以实际类型为准，具体签名参见 [WIT](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit)。
 - `entity.set_tracking_data(&bytes)` 覆盖扩展实体的一份完整公开快照，最多 32767 字节。仅在变更时发送。晚进入观察范围的客户端也能拿到当前版本。繁忙、已移除、非扩展实体或超限时可返回 false。`entity.get_tracking_data()` 读取当前版本的内容。额外的私有数据可使用原生的命名空间存储。
 - 短暂效果可用 `entity.send_tracking_payload(channel, &bytes)` 或已加载区块的 `chunk.send_tracking_payload(channel, &bytes)`。走原版观察列表，成功返回不保证有人收到。没有历史重放。用自有命名空间和 `BytesChannel.register` 或标准 Fabric API 接收，详见[通信](CHANNELS.md)。平台内部保留 `twinstar:entity_state`。

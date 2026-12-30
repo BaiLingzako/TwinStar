@@ -73,7 +73,7 @@ python -X utf8 -I -B .\ts.py build ..\nightfall
 
 ## 服务器
 
-见[可以直接编译的作者代码](block/server/src/lib.rs)和[本版 WIT](pumpkin-plugin-api/wit/plugin.wit)。示例仅依赖南瓜的 Native WIT API，不需要编写自定义游戏包。平台为安装组合做一次注册和进服协商，之后逻辑由插件执行。
+见[可以直接编译的作者代码](block/server/src/lib.rs)和[本版 WIT](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit)。示例仅依赖南瓜的 Native WIT API，不需要编写自定义游戏包。平台为安装组合做一次注册和进服协商，之后逻辑由插件执行。
 
 | 调用 | 语义 |
 | --- | --- |

@@ -125,7 +125,7 @@ python -X utf8 -I -B .\ts.py assemble ..\set-01 ..\aurora\target\twinstar\aurora
 
 `server/src/lib.rs` 是普通 Pumpkin Native WIT 插件。`on_load` 完成后才会启动游戏刻，启动时不要等待玩家消息或首个 tick。`PluginMetadata.version` 需与打包版本一致。推荐沿用 `env!("CARGO_PKG_VERSION")`。
 
-查阅 SDK 的 [配套 WIT 接口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit) 和 [Rust 入口](pumpkin-plugin-api/src/lib.rs)。WIT 的短横线在 Rust 中对应下划线。`async func` 要 `.await`。常见调用包括以下几组。
+查阅 SDK 的 [配套 WIT 接口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit) 和 [Rust 入口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/src/lib.rs)。WIT 的短横线在 Rust 中对应下划线。`async func` 要 `.await`。常见调用包括以下几组。
 
 - 通过 `msg.player` 获取发信者，`get_id()`、`get_world()`、`get_position()`、`is_sneaking()` 与 `has_permission(...).await` 读取服务器状态。
 - `player.get_inventory().get_selected_slot()` 获取主手槽。用 `player.get_inventory_item(slot)` 读取具体物品，再用 `stack.get_registry_key().await` 读取扩展物品的完整键。固定版接口对原版物品返回短名（如 `brick`）。统一成完整键时只为没有冒号的键补 `minecraft:`。取到的是快照，修改副本不会写回槽位。处理空槽和无效引用。
