@@ -1,0 +1,9 @@
+[package]
+name = "twinstar"
+version = "0.2.1"
+edition = "2024"
+publish = false
+
+[dependencies]
+twinstar-play-ipc = { path = "../wire" }
+pumpkin-plugin-api = { path = "../pumpkin-plugin-api" }

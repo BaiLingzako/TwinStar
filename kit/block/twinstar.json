@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "@ID@",
+  "wire": 1,
+  "storage": 1,
+  "requires": [],
+  "items": [
+    {
+      "key": "@ID@:tile",
+      "stack": 32,
+      "block": {
+        "properties": [
+          {
+            "name": "side",
+            "values": [
+              "dawn",
+              "dusk"
+            ],
+            "default": "dusk"
+          }
+        ]
+      }
+    }
+  ]
+}

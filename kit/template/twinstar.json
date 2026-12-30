@@ -1,0 +1,8 @@
+{
+  "format": 1,
+  "id": "@ID@",
+  "wire": 1,
+  "storage": 1,
+  "requires": [],
+  "items": [{"key": "@ID@:token", "stack": 16}]
+}

@@ -1,0 +1,62 @@
+# 让作者发放的具体物品带上组件
+
+共享清单让两边认识同一种物品。物品栈还能单独持有一份组件数据，南瓜叫它 `patch`。同一个键下，两件物品可以有不同耐久、附魔、作者记录。数据写在物品本身，玩家间转交无需依赖上一个持有人的 UUID。
+
+直接使用南瓜 `ItemStack` 的接口即可。如果需要批量创建相同初始数据，或者担心字段存不回去，可以选择 `twinstar::StackTemplate`。它只在作者调用时执行。没有后台监听、轮询、随玩家进服批量补写或客户端专用协议。
+
+## 用原生 NBT 类型创建模板
+
+在清单中声明 `{"key":"slate:token","stack":1}`，正常提供物品资源。以下函数可以直接放进作者插件。示例数字和标签使用当前固定版 Pumpkin 的格式。
+
+```rust
+use pumpkin_plugin_api::{
+    Result,
+    persistent_data::{int_tree, long_tree, string_tree},
+};
+use twinstar::{StackTemplate, nbt::{compound, list}};
+
+async fn token() -> Result<StackTemplate> {
+    let details = compound([
+        ("weights", list([int_tree(3), int_tree(6)])?),
+        ("edition", long_tree(901)),
+    ])?;
+    StackTemplate::from_components("slate:token", [
+        ("minecraft:rarity", string_tree("rare")),
+        ("minecraft:max_damage", int_tree(192)),
+        ("minecraft:damage", int_tree(7)),
+        ("minecraft:enchantable", compound([("value", int_tree(9))])?),
+        ("minecraft:custom_data", compound([("slate", details)])?),
+    ]).await
+}
+```
+
+在 `on_load` 里调用一次 `let template = token().await?;`，把它作为字段交给自己的处理器。需要生成物品时使用 `let item = self.template.create(1).await?;`。这会返回一个独立的 Pumpkin `ItemStack`。修改这份物品不会修改模板。用原生背包接口发放时要处理剩余物品，避免直接覆盖已有物品的槽位。模板持有本插件的宿主句柄，应随插件释放，不要跨动态库传递或将句柄写入存档。
+
+| 入口 | 会检查什么 |
+| --- | --- |
+| `nbt::compound`、`nbt::list` | 合并上游 `NbtTree` 并重新计算引用，拒绝重复字段、混合列表类型、越界引用和过多节点 |
+| `StackTemplate::from_components` | 校验扩展键与堆叠上限，交给宿主读入，再和宿主导出的持久化 NBT 逐项比对。忽略复合标签的字段顺序，保留数值类型和列表顺序 |
+| `StackTemplate::capture(&stack).await` | 从已有栈取一份独立样本，经过宿主保存和重读，再让南瓜比较物品和组件。已被上游 setter 忽略的输入无法事后发现 |
+| `template.create(count).await` | 在样本允许的数量范围内调用南瓜 `with_count`，不再解析 NBT |
+
+上游 WIT 的 `get_components` 只列出栈上追加的组件。`set_component` 接受 Pumpkin 协议编码的字节，遇到无法解码的数据可能直接忽略。上面的模板改走持久化 NBT 路径，适合需要严格检查的配置。组件被正常化、补字段或省去默认值也会造成严格比对失败。可用 `to_nbt` 查看宿主实际格式，或自行构造并用 `capture` 保存宿主已经接受的内容。
+
+## 原版附魔台
+
+`enchantable` 决定附魔能力。是否进入某种附魔的候选集，还要看物品标签。在作者工程的 `datapack/` 中提供有效的 `pack.mcmeta`，并在下面三个文件中各放入同一段 JSON。保持 `replace` 为 false，以保留其他作者和原版的成员。
+
+- `data/minecraft/tags/item/enchantable/sharp_weapon.json`
+- `data/minecraft/tags/item/enchantable/melee_weapon.json`
+- `data/minecraft/tags/item/enchantable/durability.json`
+
+```json
+{"replace":false,"values":["slate:token"]}
+```
+
+选择适合你作品的标签。在此版本中，锋利检查 `sharp_weapon` 和 `melee_weapon`。`durability` 让物品参与相应的耐久类候选。安装数据包后重启，使用插件从模板创建的那一件物品。玩家自己在原版附魔台放入物品与青金石并选择。实测出现过锋利 I，选项受附魔种子等因素影响。示例没有提供武器攻击属性或额外战斗效果。
+
+## 使用边界
+
+- 上面设置的是某一件物品的数据。`/give`、创造栏和普通配方不会调用你的模板。需要让此类型的每件物品都从同一份初始值开始时，在清单中声明[类型默认组件](DEFAULTS.md)。
+- 此版本的 Pumpkin 在载入普通数据包配方时只保留结果的物品键和数量。WIT 的注册配方接口也会丢弃结果栈组件。`ts.py check` 会提示识别到的配方 `result.components`。警告不改变配方。
+- 具体组件仍依赖 Pumpkin 的读写、同步和行为实现。模板通过不保证客户端可以解释任意数据，也不保证游戏逻辑完整。只从可信配置创建模板，玩家发来的数据仍由作者校验。

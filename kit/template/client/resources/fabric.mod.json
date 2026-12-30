@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "@ID@",
+  "version": "0.1.0",
+  "name": "@ID@",
+  "environment": "client",
+  "entrypoints": {"client": ["mod.@PACKAGE@.Example"]},
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "26.4.1",
+    "twinstar": ">=0.2.0",
+    "fabric-api": "0.170.1+26.4.1"
+  }
+}

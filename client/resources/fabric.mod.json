@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "twinstar",
+  "version": "0.3.0",
+  "name": "双子星 TwinStar",
+  "description": "Shared item and block registries for independent Fabric mods and Pumpkin plugins.",
+  "authors": ["TwinStar"],
+  "icon": "assets/twinstar/icon.png",
+  "environment": "client",
+  "mixins": ["twinstar.mixins.json"],
+  "entrypoints": {
+    "main": ["dev.twinstar.core.TwinStar"]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "26.4.1",
+    "java": ">=25",
+    "fabric-api": "0.170.1+26.4.1"
+  }
+}

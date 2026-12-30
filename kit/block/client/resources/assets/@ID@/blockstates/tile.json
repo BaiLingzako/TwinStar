@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "side=dawn": {
+      "model": "minecraft:block/orange_glazed_terracotta"
+    },
+    "side=dusk": {
+      "model": "minecraft:block/blue_glazed_terracotta"
+    }
+  }
+}

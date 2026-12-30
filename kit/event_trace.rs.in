@@ -1,0 +1,13 @@
+#[track_caller]
+fn twinstar_trace(kind: EventType, handler: u32, blocking: bool) {
+    let site = std::panic::Location::caller();
+    let file = site.file().rsplit(['/', '\\']).next().unwrap_or("?");
+    let name = match kind {
+@NAMES@
+    };
+    let record = serde_json::json!({
+        "author": "@AUTHOR@", "event": name, "handler": handler,
+        "file": file, "line": site.line(), "column": site.column(), "blocking": blocking
+    });
+    tracing::info!("@MARKER@{}", record);
+}

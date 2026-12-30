@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "description": "@ID@ block drops",
+    "pack_format": 129,
+    "min_format": [
+      129,
+      0
+    ],
+    "max_format": [
+      129,
+      0
+    ]
+  }
+}
