@@ -110,6 +110,7 @@ public final class TwinStar implements ModInitializer {
             var name = Identifier.parse(entry.key());
             registerBlock(name, entry.block(), blockFactories.get(name.getNamespace()));
         }
+        EffectTable.register(loader, catalog);
         EntityTable.register(loader, catalog);
         MenuTable.register(loader, catalog);
 

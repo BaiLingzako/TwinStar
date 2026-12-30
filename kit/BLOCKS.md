@@ -37,6 +37,8 @@ python -X utf8 -I -B .\ts.py build ..\nightfall
 - 模块顶层还可声明 `"blocks":{"nightfall:sprout":{"properties":[]}}`。这些方块没有绑定物品，需要作者自行处理放置和掉落。禁止与同名 `items[].block` 重复登记。生长阶段、朝向等状态由作者更新。放置默认使用默认值，可用 `minecraft:block_state` 保存某件物品的覆盖值。
 - [方块实体、菜单和更新](STATE.md) 使用同一份方块声明。`entity` 和 `slots` 一经写入世界的注册记录就不要再改。修改客户端和服务端行为约定时同步提升 `wire`。
 
+命令和结构模板也使用这些名称。例如 `/setblock ~ ~ ~ nightfall:tile[side=dawn]`。`/execute if block ~ ~ ~ nightfall:tile[side=dawn]` 只比较明确写出的属性。结构 NBT 的调色板使用 `Name` 和 `Properties`，属性值用字符串。未声明的属性和值会使载入失败。
+
 ## 形状与物理
 
 `physics` 写在方块定义内，省略时采用普通黏土的完整立方体。下面的例子可以放在 `blocks` 下作为一个无物品方块的值。
@@ -73,7 +75,7 @@ python -X utf8 -I -B .\ts.py build ..\nightfall
 
 ## 服务器
 
-见[可以直接编译的作者代码](block/server/src/lib.rs)和[本版 WIT](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit)。示例仅依赖南瓜的 Native WIT API，不需要编写自定义游戏包。平台为安装组合做一次注册和进服协商，之后逻辑由插件执行。
+见[可以直接编译的作者代码](block/server/src/lib.rs)和[本版 WIT](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/crates/pumpkin-plugin-api/wit/plugin.wit)。示例仅依赖南瓜的 Native WIT API，不需要编写自定义游戏包。平台为安装组合做一次注册和进服协商，之后逻辑由插件执行。
 
 | 调用 | 语义 |
 | --- | --- |

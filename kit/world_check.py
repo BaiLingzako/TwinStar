@@ -31,7 +31,7 @@ def block(spec):
     return result
 
 
-def ledger(schemas, items, components, blocks, entities=None):
+def ledger(schemas, items, components, blocks, entities=None, effects=None):
     record=dict(format=1,schemas=ordered(schemas),items=ordered(items))
     if components:
         record["components"]={k:ordered(v) for k,v in sorted(components.items())}
@@ -39,6 +39,8 @@ def ledger(schemas, items, components, blocks, entities=None):
         record["blocks"]={k:block(v) for k,v in sorted(blocks.items())}
     if entities:
         record["entities"]=ordered(entities)
+    if effects:
+        record["effects"]=sorted(effects)
     return record
 
 
@@ -60,7 +62,8 @@ def declared(modules):
                 require(key not in blocks,f"duplicate block {key}")
                 axes=sorted(row["block"]["properties"],key=lambda prop:prop["name"])
                 blocks[key]=dict(properties=axes,entity=row["block"].get("entity",False),slots=row["block"].get("slots"))
-    return ledger(schemas,items,components,blocks,entities)
+    effects={key for m in modules for key in m.get("effects",{})}
+    return ledger(schemas,items,components,blocks,entities,effects)
 
 
 def digest(previous,record):
@@ -74,7 +77,7 @@ def read(path,decode):
             f"invalid world record in {path.name}")
     raw=data["ledger"]
     require(isinstance(raw,dict) and type(raw.get("format")) is int and raw["format"]==1
-            and {"format","schemas","items"}<=set(raw)<={"format","schemas","items","components","blocks","entities"},
+            and {"format","schemas","items"}<=set(raw)<={"format","schemas","items","components","blocks","entities","effects"},
             f"unsupported world ledger in {path.name}")
     previous=data.get("previous")
     require(previous is None or isinstance(previous,str),"invalid preceding digest")
@@ -89,7 +92,10 @@ def read(path,decode):
     entities=raw.get("entities",{})
     require(isinstance(entities,dict) and all(type(v) is bool or v=="mob" for v in entities.values()),
             f"invalid entities in {path.name}")
-    normalized=ledger(raw["schemas"],raw["items"],components,blocks,entities)
+    effects=raw.get("effects",[])
+    require(isinstance(effects,list) and all(isinstance(v,str) for v in effects)
+            and len(set(effects))==len(effects),f"invalid effect keys in {path.name}")
+    normalized=ledger(raw["schemas"],raw["items"],components,blocks,entities,effects)
     require(digest(previous,normalized)==data["digest"],f"world ledger digest mismatch in {path.name}")
     return normalized,data["digest"]
 
@@ -109,6 +115,8 @@ def compare(folder,modules,decode):
             issues.append(f"missing author {name}")
         elif current["schemas"][name]!=storage:
             issues.append(f"{name} requires storage {storage}")
+    for key in sorted(set(old.get("effects",[]))-set(current.get("effects",[]))):
+        issues.append(f"missing effect {key}")
     for key,living in old.get("entities",{}).items():
         if current.get("entities",{}).get(key)!=living:
             issues.append(f"missing or changed entity base for {key}")

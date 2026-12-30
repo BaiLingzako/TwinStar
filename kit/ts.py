@@ -22,6 +22,7 @@ from java_build import compile_java, dependencies, jar, require, sha256, tree, w
 
 ITEM_LIMIT = 65536 - 1686
 STATE_LIMIT = 65535 - 37840
+EFFECT_LIMIT = 256 - 41
 RESERVED = {"twinstar", "minecraft", "pumpkin", "fabric", "fabricloader", "java"}
 
 
@@ -93,7 +94,7 @@ def count_states(spec):
 
 
 def validate(m):
-    require(isinstance(m, dict) and set(m) - {"entities","blocks","menus"} == {"format", "id", "storage", "wire", "requires", "items"},
+    require(isinstance(m, dict) and set(m) - {"entities","blocks","menus","effects"} == {"format", "id", "storage", "wire", "requires", "items"},
             "expected format, id, storage, wire, requires and items")
     name = m["id"]
     require(valid(name) and number(m["format"], 1) and number(m["wire"]) and number(m["storage"]),
@@ -111,6 +112,19 @@ def validate(m):
                 and all(re.fullmatch(r"[a-z0-9_.-]+", s) and s not in (".", "..")
                         for s in key.split(":", 1)[1].split("/")) and number(count, 256),
                 f"invalid menu {key}")
+    effects = m.get("effects", {})
+    require(isinstance(effects,dict), "expected an effects map")
+    for key,spec in effects.items():
+        require(isinstance(key,str) and key.startswith(name+":") and len(key)<=160
+                and all(re.fullmatch(r"[a-z0-9_.-]+",s) and s not in (".","..")
+                        for s in key.split(":",1)[1].split("/")), f"invalid effect {key}")
+        require(isinstance(spec,dict) and set(spec)=={"category","color"}
+                and spec["category"] in ("beneficial","neutral","harmful")
+                and type(spec["color"]) is int and 0<=spec["color"]<=0xffffff,
+                f"invalid effect settings for {key}")
+    require(len(effects)<=EFFECT_LIMIT, f"effect capacity exceeded for {name}")
+    require(len({key.replace("/", ".") for key in effects})==len(effects),
+            f"duplicate effect translation key in {name}")
     entities = m.get("entities", [])
     require(isinstance(entities, list), "expected an entities list")
     entity_keys = set()
@@ -299,6 +313,8 @@ def plan(modules):
             target = row.get("craft_remainder")
             if target and not target.startswith("minecraft:"):
                 require(target in keys, f"unknown crafting remainder for {row['key']}: {target}")
+    effects=sum(len(m.get("effects",{})) for m in by_id.values())
+    require(effects<=EFFECT_LIMIT, f"effect capacity exceeded: {effects}/{EFFECT_LIMIT}")
     require(items<=ITEM_LIMIT, f"item capacity exceeded: {items}/{ITEM_LIMIT}")
     require(states<=STATE_LIMIT, f"state capacity exceeded: {states}/{STATE_LIMIT}")
     graph=TopologicalSorter()

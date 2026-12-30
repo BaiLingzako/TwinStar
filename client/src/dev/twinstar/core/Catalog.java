@@ -2,7 +2,9 @@ package dev.twinstar.core;
 
 import com.google.gson.Strictness;
 import dev.twinstar.api.BlockSpec;
+import dev.twinstar.api.EffectSpec;
 import dev.twinstar.api.EntitySpec;
+import net.minecraft.world.effect.MobEffectCategory;
 import dev.twinstar.api.MenuSpec;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
@@ -17,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -24,13 +27,13 @@ import java.util.TreeMap;
 
 /** Immutable after discovery. Item order is ASCII order of the whole key, including ':'. */
 record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
-               List<EntitySpec> entities, List<MenuSpec> menus) {
+               List<EntitySpec> entities, List<MenuSpec> menus, List<EffectSpec> effects) {
     static final int MAX_BYTES = 1 << 20;
     private static final Set<String> RESERVED = Set.of("minecraft", "pumpkin", "twinstar", "fabric", "fabricloader", "java");
 
     record Source(String modId, Path manifest) {}
     record Pack(String id, int wire, List<Dependency> requires, List<Entry> items,
-                List<BlockEntry> blocks, List<EntitySpec> entities, List<MenuSpec> menus) {}
+                List<BlockEntry> blocks, List<EntitySpec> entities, List<MenuSpec> menus, List<EffectSpec> effects) {}
     record BlockEntry(String key, BlockSpec block, boolean paired) {}
     record Dependency(String id, int wire) {}
     record Entry(String key, int stack, BlockSpec block, Map<String, String> components,
@@ -89,6 +92,8 @@ record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
         var blocks = new TreeMap<String, BlockEntry>();
         var entities = new TreeMap<String, EntitySpec>();
         var menus = new TreeMap<String, MenuSpec>();
+        var effects = new TreeMap<String, EffectSpec>();
+        var effectNames = new HashSet<String>();
         for (Source source : sources) {
             Pack pack;
             try (var stream = Files.newInputStream(source.manifest())) {
@@ -101,6 +106,11 @@ record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
                         + ": " + ex.getMessage(), ex);
             }
             require(packs.putIfAbsent(pack.id(), pack) == null, "Duplicate module " + pack.id());
+            for (var effect : pack.effects()) {
+                require(effects.putIfAbsent(effect.key(), effect) == null, "Duplicate effect " + effect.key());
+                require(effectNames.add(effect.key().replace('/', '.')),
+                        "Duplicate effect translation key for " + effect.key());
+            }
             for (var menu : pack.menus()) {
                 require(menus.putIfAbsent(menu.key(), menu) == null, "Duplicate menu " + menu.key());
             }
@@ -144,7 +154,8 @@ record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
             require(mark < ready.size(), "Circular TwinStar dependencies");
         }
         return new Catalog(List.copyOf(packs.values()), List.copyOf(items.values()),
-                List.copyOf(blocks.values()), List.copyOf(entities.values()), List.copyOf(menus.values()));
+                List.copyOf(blocks.values()), List.copyOf(entities.values()), List.copyOf(menus.values()),
+                List.copyOf(effects.values()));
     }
 
     private static Pack parse(String owner, String json) throws IOException {
@@ -155,6 +166,7 @@ record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
         List<BlockEntry> blocks = null;
         List<EntitySpec> entities = null;
         List<MenuSpec> menus = null;
+        List<EffectSpec> effects = null;
         try (var in = reader(json)) {
             in.beginObject();
             while (in.hasNext()) {
@@ -202,6 +214,13 @@ record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
                         }
                         in.endObject();
                     }
+                    case "effects" -> {
+                        require(effects == null, "Duplicate effects");
+                        effects = new ArrayList<>();
+                        in.beginObject();
+                        while (in.hasNext()) effects.add(effect(owner, in));
+                        in.endObject();
+                    }
                     case "entities" -> {
                         require(entities == null, "Duplicate entities");
                         entities = new ArrayList<>();
@@ -233,7 +252,8 @@ record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
         }
         return new Pack(id, wire, requires, List.copyOf(items), List.copyOf(blocks),
                 entities == null ? List.of() : List.copyOf(entities),
-                menus == null ? List.of() : List.copyOf(menus));
+                menus == null ? List.of() : List.copyOf(menus),
+                effects == null ? List.of() : List.copyOf(effects));
     }
 
     private static List<Dependency> dependencies(JsonReader in) throws IOException {
@@ -323,6 +343,37 @@ record Catalog(List<Pack> packs, List<Entry> items, List<BlockEntry> blocks,
     private static float dimension(JsonReader in) throws IOException {
         require(in.peek() == JsonToken.NUMBER, "Expected number at " + in.getPath());
         return Float.parseFloat(in.nextString());
+    }
+
+    private static EffectSpec effect(String owner, JsonReader in) throws IOException {
+        String key = in.nextName();
+        require(validKey(owner, key), "Invalid effect key " + key);
+        MobEffectCategory category = null;
+        int color = -1;
+        in.beginObject();
+        while (in.hasNext()) {
+            switch (in.nextName()) {
+                case "color" -> {
+                    require(color < 0 && in.peek() == JsonToken.NUMBER, "Expected one color for " + key);
+                    String raw = in.nextString();
+                    require(raw.matches("0|[1-9][0-9]{0,7}"), "Expected RGB integer for " + key);
+                    color = Integer.parseInt(raw);
+                }
+                case "category" -> {
+                    require(category == null, "Duplicate category for " + key);
+                    category = switch (string(in)) {
+                        case "beneficial" -> MobEffectCategory.BENEFICIAL;
+                        case "neutral" -> MobEffectCategory.NEUTRAL;
+                        case "harmful" -> MobEffectCategory.HARMFUL;
+                        default -> throw new IllegalArgumentException("Invalid effect category for " + key);
+                    };
+                }
+                default -> throw new IllegalArgumentException("Unknown effect field for " + key);
+            }
+        }
+        in.endObject();
+        require(category != null && color >= 0 && color <= 0xffffff, "Invalid effect " + key);
+        return new EffectSpec(key, category, color);
     }
 
     private static EntitySpec entity(String owner, JsonReader in) throws IOException {

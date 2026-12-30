@@ -1,6 +1,7 @@
 package dev.twinstar.core;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -38,8 +39,10 @@ final class ItemDefaults {
     private static <T> void bind(DataComponentType<T> type, Tag input, Item.Properties props,
                                  DataComponentMap.Builder expected) {
         var codec = type.codec();
-        var value = codec.parse(NbtOps.INSTANCE, input.copy()).getOrThrow();
-        var encoded = codec.encodeStart(NbtOps.INSTANCE, value).getOrThrow();
+        var ops = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)
+                .createSerializationContext(NbtOps.INSTANCE);
+        var value = codec.parse(ops, input.copy()).getOrThrow();
+        var encoded = codec.encodeStart(ops, value).getOrThrow();
         Catalog.require(encoded.equals(input), "Component changed during codec round trip");
         props.component(type, value);
         expected.set(type, value);

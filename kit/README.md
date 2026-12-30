@@ -4,7 +4,7 @@
 
 本版面向 Windows x64，Java 版 26.4.1，Fabric Loader 0.20.1，Fabric API 0.170.1+26.4.1，JDK 25，Rust stable MSVC 和 Python 3.11+。服务端接口基于 Pumpkin `cfe644483` 的 Native WIT，请使用同一套资料中的 WIT 和 Rust 接口。配套目录提供开发接口、模板及可选的上游 NBT 编解码库和地形生成接口。构建作者作品无需服务器源码。
 
-[物品类型的默认组件](DEFAULTS.md) · [具体物品与原版附魔台](STACKS.md) · [事件和并行调度](PERFORMANCE.md) · [自定义通信与可选订阅](CHANNELS.md) · [方块与物理](BLOCKS.md) · [库存、菜单与方块更新](STATE.md) · [实体和追踪](ENTITIES.md) · [普通物品示例](template/) · [配套 WIT 定义](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit)
+[物品类型的默认组件](DEFAULTS.md) · [物品组件、合成与原版附魔台](STACKS.md) · [事件和并行调度](PERFORMANCE.md) · [自定义通信与可选订阅](CHANNELS.md) · [方块与物理](BLOCKS.md) · [库存、菜单与方块更新](STATE.md) · [实体、状态效果和追踪](ENTITIES.md) · [普通物品示例](template/) · [配套 WIT 定义](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/crates/pumpkin-plugin-api/wit/plugin.wit)
 
 ## 跑通第一个作者项目
 
@@ -125,7 +125,7 @@ python -X utf8 -I -B .\ts.py assemble ..\set-01 ..\aurora\target\twinstar\aurora
 
 `server/src/lib.rs` 是普通 Pumpkin Native WIT 插件。`on_load` 完成后才会启动游戏刻，启动时不要等待玩家消息或首个 tick。`PluginMetadata.version` 需与打包版本一致。推荐沿用 `env!("CARGO_PKG_VERSION")`。
 
-查阅 SDK 的 [配套 WIT 接口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit) 和 [Rust 入口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/src/lib.rs)。WIT 的短横线在 Rust 中对应下划线。`async func` 要 `.await`。常见调用包括以下几组。
+查阅 SDK 的 [配套 WIT 接口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/crates/pumpkin-plugin-api/wit/plugin.wit) 和 [Rust 入口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/crates/pumpkin-plugin-api/src/lib.rs)。WIT 的短横线在 Rust 中对应下划线。`async func` 要 `.await`。常见调用包括以下几组。
 
 - 通过 `msg.player` 获取发信者，`get_id()`、`get_world()`、`get_position()`、`is_sneaking()` 与 `has_permission(...).await` 读取服务器状态。
 - `player.get_inventory().get_selected_slot()` 获取主手槽。用 `player.get_inventory_item(slot)` 读取具体物品，再用 `stack.get_registry_key().await` 读取扩展物品的完整键。固定版接口对原版物品返回短名（如 `brick`）。统一成完整键时只为没有冒号的键补 `minecraft:`。取到的是快照，修改副本不会写回槽位。处理空槽和无效引用。

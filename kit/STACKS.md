@@ -41,6 +41,23 @@ async fn token() -> Result<StackTemplate> {
 
 上游 WIT 的 `get_components` 只列出栈上追加的组件。`set_component` 接受 Pumpkin 协议编码的字节，遇到无法解码的数据可能直接忽略。上面的模板改走持久化 NBT 路径，适合需要严格检查的配置。组件被正常化、补字段或省去默认值也会造成严格比对失败。可用 `to_nbt` 查看宿主实际格式，或自行构造并用 `capture` 保存宿主已经接受的内容。
 
+## 按物品与组件匹配无序合成
+
+在插件启用阶段，向 `ctx.get_server().register_stack_recipe(inputs, output).await?` 传入 1 到 9 组 `(ItemStack, Option<ItemStack>)`。每组第一项是匹配单个格子的样本，第二项指定留在该格的物品。两者数量均为 1。没有指定时沿用材料的普通合成余物。产物可以堆叠到自身上限。
+
+```rust
+let tool = ItemStack::new("minecraft:iron_axe", 1);
+tool.set_damage(1).await;
+let worn = ItemStack::new("minecraft:iron_axe", 1);
+worn.set_damage(2).await;
+ctx.get_server().register_stack_recipe(
+    vec![(tool, Some(worn)), (ItemStack::new("minecraft:clay_ball", 1), None)],
+    ItemStack::new("slate:token", 1),
+).await?;
+```
+
+格子顺序和堆叠数量不影响匹配。物品与组件必须完全一致，多出一件不同的附魔也会使样本失配。上例只接受磨损值为 1 的斧头。注册时复制样本，拒绝无法保存的物品、重复输入以及返还物和全部材料完全相同的配方。每次批量移取或丢弃最多执行 255 次，防止多条配方交替返还同一批材料。表在启动后固定，合成时无需回调插件。此接口不向客户端配方书添加条目。避免与已有配方使用相同原料，原版匹配优先。
+
 ## 原版附魔台
 
 `enchantable` 决定附魔能力。是否进入某种附魔的候选集，还要看物品标签。在作者工程的 `datapack/` 中提供有效的 `pack.mcmeta`，并在下面三个文件中各放入同一段 JSON。保持 `replace` 为 false，以保留其他作者和原版的成员。
@@ -58,5 +75,5 @@ async fn token() -> Result<StackTemplate> {
 ## 使用边界
 
 - 上面设置的是某一件物品的数据。`/give`、创造栏和普通配方不会调用你的模板。需要让此类型的每件物品都从同一份初始值开始时，在清单中声明[类型默认组件](DEFAULTS.md)。
-- 此版本的 Pumpkin 在载入普通数据包配方时只保留结果的物品键和数量。WIT 的注册配方接口也会丢弃结果栈组件。`ts.py check` 会提示识别到的配方 `result.components`。警告不改变配方。
+- 此版本的 Pumpkin 在载入普通数据包配方时只保留结果的物品键和数量。普通 WIT 配方也会丢弃结果栈组件。需要保留具体物品时可用上面的无序合成注册。`ts.py check` 会提示识别到的配方 `result.components`。警告不改变配方。
 - 具体组件仍依赖 Pumpkin 的读写、同步和行为实现。模板通过不保证客户端可以解释任意数据，也不保证游戏逻辑完整。只从可信配置创建模板，玩家发来的数据仍由作者校验。

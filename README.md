@@ -12,7 +12,7 @@
 | [twinstar.dll](native/) | 服务器上的 Pumpkin 原生插件，核对作者声明并处理消息路由 |
 | [twinstar.jar](client/) | 玩家安装的 Fabric 前置，注册类型并与服务端核对约定 |
 
-[作者手册](kit/README.md) · [通信](kit/CHANNELS.md) · [方块](kit/BLOCKS.md) · [库存与菜单](kit/STATE.md) · [实体](kit/ENTITIES.md) · [并行调度](kit/PERFORMANCE.md)
+[作者手册](kit/README.md) · [通信](kit/CHANNELS.md) · [物品与合成](kit/STACKS.md) · [方块](kit/BLOCKS.md) · [库存与菜单](kit/STATE.md) · [实体与状态效果](kit/ENTITIES.md) · [并行调度](kit/PERFORMANCE.md)
 
 ## 从源码构建
 

@@ -63,6 +63,7 @@ final class Handshake {
                 table.append("R ").append(entry.key()).append(' ').append(entry.craftRemainder()).append('\n');
             }
         }
+        EffectTable.inspect(table, catalog);
         String registry = hash(table);
         String entities = EntityTable.inspect(catalog);
         String menus = MenuTable.inspect(catalog);

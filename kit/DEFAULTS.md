@@ -58,10 +58,12 @@
 
 ## 组件支持范围
 
-只适用于双端已有的持久化组件。服务器用南瓜原生 SNBT 和组件读取器，客户端用 Minecraft 对应组件的编解码器，双方都检查重新编码的结果。`ts.py check` 只做清单形状与配套文件检查。数据规范化造成字段增减、类型不符、需要动态注册表上下文的值，或者某一端缺少实现，都可能失败。先在新世界检查启动日志与客户端注册结果。
+只适用于双端已有的持久化组件。服务器用南瓜原生 SNBT 和组件读取器，客户端用 Minecraft 内建注册表上下文和对应组件的编解码器，双方都检查重新编码的结果。`ts.py check` 只做清单形状与配套文件检查。数据规范化造成字段增减、类型不符、需要动态注册表上下文的值，或者某一端缺少实现，都可能失败。先在新世界检查启动日志与客户端注册结果。
 
 食物示例为 `"minecraft:food":"{nutrition:5,saturation:3.2f}"` 和 `"minecraft:consumable":"{consume_seconds:1.25f}"`。沿用默认进食时长时，后一个值写 `"{}"`。省略默认动画、粒子与空效果列表等由客户端编码器自动省略的字段。
 
 在上述物品的 `components` 中还可以加入 `"minecraft:use_remainder":"{id:\"minecraft:bowl\"}"` 指定剩余容器。需要让堆肥桶识别材料时可用 `"minecraft:compostable":"{layers:\"minecraft:compostable/always_add_one\"}"`。使用效果的结算时点见[作者手册](README.md#服务端)。
+
+工具示例为 `"minecraft:tool":"{rules:[],can_destroy_blocks_in_creative:0b}"` 和 `"minecraft:repairable":"{items:\"minecraft:flint\"}"`。在工具规则和修复材料里引用单个原版类型时可以直接使用完整的资源名。这里在物品注册前解析，不能引用尚未注册的作者类型。
 
 一项组件能通过编解码，不代表南瓜已实现该物品的全部游戏行为。这个声明也不会把某个原版物品的类、配方、标签或事件复制给你的物品。

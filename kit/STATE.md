@@ -1,6 +1,6 @@
 # 方块更新、持久数据和菜单
 
-普通状态和模型见[方块](BLOCKS.md)。以下调用均来自[随附的 Native WIT](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-plugin-api/wit/plugin.wit)。Rust 使用下划线。客户端入口由 Fabric 发现。
+普通状态和模型见[方块](BLOCKS.md)。以下调用均来自[随附的 Native WIT](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/crates/pumpkin-plugin-api/wit/plugin.wit)。Rust 使用下划线。客户端入口由 Fabric 发现。
 
 ## 一个有四个槽位的方块
 
@@ -48,13 +48,13 @@
 
 可以在原生插件里使用 Pumpkin 的世界生成扩展。对指定维度执行 `w.add_worldgen_worker(10, bytes, Vec::new(), OverlayPhases::FEATURES).await?`。其中 `bytes` 是独立 WebAssembly 模块的 `Vec<u8>`，`OverlayPhases` 在 `pumpkin_plugin_api::host::world`。模块随插件提供。普通地形仍由已有生成器处理，随后按优先级运行扩展。超平坦世界不支持这种覆盖，已有区块也不会重新生成。
 
-- [上游 Rust 接口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-worldgen-api/src/lib.rs)及 [C ABI](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/crates/pumpkin-worldgen-api/include/pumpkin_worldgen.h) 随 SDK 提供。在本地也可用 Cargo 构建依赖 `wat = "=1.264.0"` 编译自己写的 WAT。使用 WAT 时导出 `memory` 和 `wg_generate_phase(i32)`。导入模块名为 `pumpkin`，FEATURES 对应 4。
+- [上游 Rust 接口](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/crates/pumpkin-worldgen-api/src/lib.rs)及 [C ABI](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/crates/pumpkin-worldgen-api/include/pumpkin_worldgen.h) 随 SDK 提供。在本地也可用 Cargo 构建依赖 `wat = "=1.264.0"` 编译自己写的 WAT。使用 WAT 时导出 `memory` 和 `wg_generate_phase(i32)`。导入模块名为 `pumpkin`，FEATURES 对应 4。
 - 按全名调用 `get_default_block_state`，或用 `resolve_block_state` 并传入 `"axis=y,visible=true"` 形式的属性。C ABI 的查询失败值为 -1，检查后再写。使用 `set_block_state_id` 时 X/Z 取本区块内的 0–15，Y 取世界高度。无物品方块同样可用。带库存方块会创建空的方块实体。
 - 生成线程上只使用生成接口。放置分布可以从种子、区块坐标和群系推算。已有世界需补充内容时，可以在已加载区块使用普通世界入口，并用 `chunk.has_custom_data` / `set_custom_data` 记录作者自己的处理进度。拒绝写入和重复处理要自行考虑。
 
 ## NBT 和并发
 
-`w.get_block_entity_nbt(pos)` 读取 Java 版未压缩、无根名 NBT 字节。`w.set_block_entity_nbt(pos, &bytes)` 是同步调用，返回 `Result<(), String>`。先确认区块已加载、物件仍匹配。在普通项目的 `server/Cargo.toml` 里可选用随附的上游库，其许可证见 [optional/LICENSE](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/6286c1691fe39e5dc15ee6332644356675367e47/LICENSE)。示例假设 SDK 目录名为 `kit`，作者工程与它并列。
+`w.get_block_entity_nbt(pos)` 读取 Java 版未压缩、无根名 NBT 字节。`w.set_block_entity_nbt(pos, &bytes)` 是同步调用，返回 `Result<(), String>`。先确认区块已加载、物件仍匹配。在普通项目的 `server/Cargo.toml` 里可选用随附的上游库，其许可证见 [optional/LICENSE](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/05f70fc414840c1d2e3fe7d3acf6bde904f39c62/LICENSE)。示例假设 SDK 目录名为 `kit`，作者工程与它并列。
 
 ```toml
 pumpkin-nbt = { path = "../../kit/optional/crates/pumpkin-nbt" }

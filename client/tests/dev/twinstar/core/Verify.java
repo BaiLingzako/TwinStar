@@ -85,6 +85,27 @@ public final class Verify {
         assert use != null && use.consumeTicks() == 25 && use.animation() == ItemUseAnimation.EAT;
         assert use.hasConsumeParticles() && use.onConsumeEffects().isEmpty();
 
+        var drink = Identifier.parse("alpha:drink");
+        defaults.apply(drink, new Item.Properties(),
+                new Catalog.Entry(drink.toString(), 1, null, Map.of("minecraft:consumable",
+                        "{animation:drink,sound:\"minecraft:entity.generic.drink\",has_consume_particles:0b}"), null));
+        var consumed = defaults.get(drink).get(DataComponents.CONSUMABLE);
+        assert consumed != null && consumed.animation() == ItemUseAnimation.DRINK && !consumed.hasConsumeParticles();
+        fail(() -> defaults.apply(drink, new Item.Properties(),
+                new Catalog.Entry(drink.toString(), 1, null,
+                        Map.of("minecraft:consumable", "{sound:\"alpha:missing\"}"), null)));
+
+        var tool = Identifier.parse("alpha:tool");
+        defaults.apply(tool, new Item.Properties(),
+                new Catalog.Entry(tool.toString(), 1, null, Map.of(
+                        "minecraft:repairable", "{items:\"minecraft:flint\"}",
+                        "minecraft:tool", "{rules:[],can_destroy_blocks_in_creative:0b}",
+                        "minecraft:weapon", "{}"), null));
+        var properties = defaults.get(tool);
+        assert properties.get(DataComponents.REPAIRABLE) != null;
+        assert !properties.get(DataComponents.TOOL).canDestroyBlocksInCreative();
+        assert properties.get(DataComponents.WEAPON).itemDamagePerAttack() == 1;
+
         var plain = Identifier.parse("alpha:plain");
         defaults.apply(plain, new Item.Properties(),
                 new Catalog.Entry(plain.toString(), 64, null, Map.of("minecraft:consumable", "{}"), null));
@@ -123,6 +144,23 @@ public final class Verify {
                 """);
         var types = Catalog.collect(List.of(source("alpha", menus))).menus();
         assert types.size() == 2 && types.getLast().slots() == 256;
+        String effects = a.replace("\"items\":", """
+                "effects":{"alpha:speed":{"category":"beneficial","color":16777215},
+                "alpha:dim":{"category":"neutral","color":0}},"items":
+                """);
+        var states = Catalog.collect(List.of(source("alpha", effects))).effects();
+        assert states.size() == 2 && states.getFirst().key().equals("alpha:dim");
+        var effectRows = new StringBuilder();
+        EffectTable.append(effectRows, 41, states.getFirst());
+        assert effectRows.toString().equals("E 41 alpha:dim neutral 0\n");
+        fail(() -> EffectTable.append(effectRows, 256, states.getLast()));
+        for (var bad : List.of(effects.replace("16777215", "16777216"), effects.replace("16777215", "-1"),
+                effects.replace("neutral", "positive"), effects.replace("alpha:dim", "alpha:speed"),
+                effects.replace("alpha:dim", "alpha:a.b").replace("alpha:speed", "alpha:a/b"),
+                effects.replace("alpha:dim", "other:dim"))) {
+            var malformed = source("alpha", bad);
+            fail(() -> Catalog.collect(List.of(malformed)));
+        }
         var menuRows = new StringBuilder();
         MenuTable.append(menuRows, 26, types.getFirst());
         assert menuRows.toString().equals("M 26 alpha:custom/work 7\n");
@@ -308,8 +346,8 @@ public final class Verify {
             rows.add(new Handshake.Row(rows.size(), key, 32));
         }
         var manyPacks = new ArrayList<>(c.packs());
-        manyPacks.add(new Catalog.Pack("bulk", 4, List.of(), many, List.of(), List.of(), List.of()));
-        var report = Handshake.report(new Catalog(manyPacks, many, List.of(), List.of(), List.of()), rows, "blocks");
+        manyPacks.add(new Catalog.Pack("bulk", 4, List.of(), many, List.of(), List.of(), List.of(), List.of()));
+        var report = Handshake.report(new Catalog(manyPacks, many, List.of(), List.of(), List.of(), List.of()), rows, "blocks");
         var json = JsonParser.parseString(new String(report, UTF_8)).getAsJsonObject();
         assert json.get("blocks").getAsString().equals("blocks");
         assert json.get("summary").getAsString().length() == 64;
