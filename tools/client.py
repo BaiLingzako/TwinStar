@@ -29,6 +29,7 @@ def main():
         deps = dependencies(classpath(), ROOTS, work)
         compile_java(CLIENT / "src", work / "classes", deps)
         files = tree(CLIENT / "resources", work / "classes")
+        files["META-INF/LICENSE-TwinStar"] = (PROJECT / "LICENSE").read_bytes()
         files["assets/twinstar/icon.png"] = (ROOT / "brand/TwinStar-Fabric.png").read_bytes()
         data = jar(files)
         pre = work / OUT.name

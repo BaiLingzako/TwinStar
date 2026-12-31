@@ -1,4 +1,5 @@
 [package]
+license = "MIT"
 name = "twinstar"
 version = "0.2.1"
 edition = "2024"

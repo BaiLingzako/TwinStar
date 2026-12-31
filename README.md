@@ -58,9 +58,9 @@ python -X utf8 -I -B .\ts.py check ..\nightfall\target\twinstar\nightfall
 ## 适用范围
 
 - 参加游戏的玩家需要安装对应的客户端内容。原版 Pumpkin 无法单独承担这里的共享注册，现成 Java 服务端模组也无法直接放进 Pumpkin 运行。
-- 世界用完整键名识别类型。数字编号会随安装组合变化。当前支持兼容追加，移除旧作者、改名或改变存储格式前需要单独迁移。请保留完整世界和作者数据备份。
+- 开发预览阶段不承诺跨版本兼容。升级可能需要重编作者项目或新建世界。世界用完整键名识别类型。数字编号会随安装组合变化。当前支持兼容追加，移除旧作者、改名或改变存储格式前需要单独迁移。请保留完整世界和作者数据备份。
 - 原版炉具执行动态配方、增量授予配方后的显示顺序，以及部分原生事件的串行行为仍有限制。请先查看[验证记录](docs/VALIDATION.md)，用独立世界试用。只加载可信来源的原生插件。
 
 ## 项目与许可
 
-[Pumpkin 上游](https://github.com/Pumpkin-MC/Pumpkin)及其[分支许可证](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/37e0e370761944851eb99a4a6ae0b8a0b1ee5e4c/LICENSE)随服务端代码保留。SDK 中上游组件附各自许可。双子星自有代码与标志的对外许可尚未确定。
+[Pumpkin 上游](https://github.com/Pumpkin-MC/Pumpkin)及其[分支许可证](https://github.com/BaiLingzako/Pumpkin-TwinStar/blob/37e0e370761944851eb99a4a6ae0b8a0b1ee5e4c/LICENSE)随服务端代码保留。SDK 中上游组件附各自许可。双子星自有代码、文档和标志采用 [MIT 许可证](LICENSE)。

@@ -50,6 +50,7 @@ def contents(dest):
     host = PROJECT.parent / "Pumpkin-TwinStar"
     source = host / "crates/pumpkin-plugin-api"
     files = tree(PROJECT / "kit")
+    files["LICENSE"] = (PROJECT / "LICENSE").read_bytes()
     files.update(optional_sources(host))
     for name in ("src", "wit"):
         for key, data in tree(source/name).items():

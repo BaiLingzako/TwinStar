@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "twinstar",
+  "license": "MIT",
   "version": "0.3.0",
   "name": "双子星 TwinStar",
   "description": "Shared item and block registries for independent Fabric mods and Pumpkin plugins.",
